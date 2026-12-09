@@ -2,6 +2,8 @@
 
 ## Ticket-flow update
 - Ticket channel names now use the panel title and that panel's own counter, such as `maintenance-1`. Each new panel starts at 1; the website's **Reset ticket ID** action resets the sequence stored in its Discord panel message.
+- New tickets show a welcome card plus a separate **Ticket Details** card, with close, close-with-reason, and claim controls.
+- Closing asks for confirmation or a close reason, then posts a detailed **Ticket Closed** summary and the `.txt` transcript to the configured transcript channel. When the website API is available, the summary also links to the online transcript (dashboard sign-in required) and lets support staff edit the close reason.
 - Opening a ticket mentions only the person who opened it. Claiming posts a visible status line without pinging roles; unclaiming removes that line and restores the Claim button.
 - Closing saves a transcript to the website or a Discord backup before deleting the ticket channel. If deletion is denied after backup, the bot renames and locks the channel when permissions allow, with a specific permissions message otherwise.
 - Deploy this folder with the paired website ZIP. The website API now stores the per-panel ticket number supplied by this bot. Start the service with `npm start` (`node index.js`); do not use the legacy `index.js.orig` file.
@@ -46,7 +48,7 @@ Optional:
 - `SUPPORT_ROLE_ID` = support team role ID to grant access and mention
 
 ## Deploy
-1. Replace the current Render bot project files with this ZIP's contents.
+1. Replace the current Render bot project files with this ZIP's contents. Also upload the paired dashboard ZIP's `htdocs/` files so online transcripts and the **Edit Reason** action are available.
 2. Keep your secret values in Render Environment, not in source code.
 3. Deploy the service.
 4. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
