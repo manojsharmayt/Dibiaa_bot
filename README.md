@@ -17,6 +17,8 @@
 - Panel publish no longer reports a false failure just because Render cannot call the InfinityFree API.
 - Panel questions are cached in the bot when the website publishes the panel.
 - The Create Ticket button opens the modal from cached panel data.
+- Ticket forms now use Discord modal components for text, paragraph text, string selects, radio and checkbox groups, Discord entity selectors, file uploads, and text display. The bot maps each submitted value into the ticket details.
+- The form editor changes settings with the selected type and enforces Discord's five-component modal limit. File uploads support Discord's `image`, `video`, `audio`, or extension filters and up to ten files; Discord sets the uploader's file-size limit.
 - Submitting the form creates a private Discord ticket channel.
 - Website database sync is best-effort and logs the exact reason if InfinityFree blocks the request.
 - Ticket channels are named from the panel title with a per-panel sequence, for example `maintenance-1`, `maintenance-2`.
@@ -50,9 +52,10 @@ Optional:
 ## Deploy
 1. Replace the current Render bot project files with this ZIP's contents. Also upload the paired dashboard ZIP's `htdocs/` files so online transcripts and the **Edit Reason** action are available.
 2. Keep your secret values in Render Environment, not in source code.
-3. Deploy the service.
-4. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
-5. Test Create Ticket. The bot should open the form and create a private ticket channel.
+3. Use Node.js 20 or newer, then install the dependencies with `npm install` (`discord.js` 14.27.0 and `@discordjs/builders` 1.15.0 provide the modal components used here).
+4. Deploy the service.
+5. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
+6. Test Create Ticket. The bot should open the form and create a private ticket channel.
 
 ## Important database limitation
 The logs you shared show InfinityFree returns an HTML page containing `/aes.js` to requests made from Render. InfinityFree's free-hosting security layer blocks automated/server-to-server API calls; the API key or PHP changes cannot disable this host-level protection. This build makes Discord ticket creation work without that API call being mandatory, but ticket records may not appear in the website's MySQL dashboard until the API/database is moved to a host that supports server-to-server API access or an external storage bridge is configured.
