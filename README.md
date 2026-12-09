@@ -17,8 +17,8 @@
 - Panel publish no longer reports a false failure just because Render cannot call the InfinityFree API.
 - Panel questions are cached in the bot when the website publishes the panel.
 - The Create Ticket button opens the modal from cached panel data.
-- Ticket forms now use Discord modal components for text, paragraph text, string selects, radio and checkbox groups, Discord entity selectors, file uploads, and text display. The bot maps each submitted value into the ticket details.
-- The form editor changes settings with the selected type and enforces Discord's five-component modal limit. File uploads support Discord's `image`, `video`, `audio`, or extension filters and up to ten files; Discord sets the uploader's file-size limit.
+- Ticket forms open inside Discord. The form editor only offers Discord modal components: text/paragraph inputs, dropdowns, radio and checkbox groups, Discord entity selectors, file uploads, and text display. Unsupported browser-only types are removed.
+- Forms allow up to five Discord modal components. File uploads support Discord's `image`, `video`, `audio`, or extension filters and up to ten files; Discord sets the uploader's file-size limit.
 - Submitting the form creates a private Discord ticket channel.
 - Website database sync is best-effort and logs the exact reason if InfinityFree blocks the request.
 - Ticket channels are named from the panel title with a per-panel sequence, for example `maintenance-1`, `maintenance-2`.
@@ -43,7 +43,6 @@ Required:
 - `DISCORD_CLIENT_ID`
 - `DISCORD_CLIENT_SECRET`
 - `DISCORD_REDIRECT_URI` = `https://dibiaa.free.nf/discord-callback.php` (must exactly match the Discord Developer Portal OAuth redirect URI)
-- `PUBLIC_BASE_URL` = the public HTTPS URL of this Render web service (for example, `https://dibiaa-bot.onrender.com`)
 
 Optional:
 - `TICKET_CATEGORY_ID` = Discord category ID where new ticket channels should be created
