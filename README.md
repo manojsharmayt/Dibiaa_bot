@@ -6,6 +6,7 @@
 - Closing asks for confirmation or a close reason, then posts a detailed **Ticket Closed** summary and the `.txt` transcript to the configured transcript channel. When the website API is available, the summary also links to the online transcript (dashboard sign-in required) and lets support staff edit the close reason.
 - Opening a ticket mentions only the person who opened it. Claiming posts a visible status line without pinging roles; unclaiming removes that line and restores the Claim button.
 - Closing saves a transcript to the website or a Discord backup before deleting the ticket channel. If deletion is denied after backup, the bot renames and locks the channel when permissions allow, with a specific permissions message otherwise.
+- After a bot restart, close uses the welcome message attached to the button and carries that message reference through confirmation and reason forms. If that message is unavailable, it scans up to 1,000 messages. New metadata footers are compressed, and existing uncompressed footers remain supported.
 - Deploy this folder with the paired website ZIP. The website API now stores the per-panel ticket number supplied by this bot. Start the service with `npm start` (`node index.js`); do not use the legacy `index.js.orig` file.
 
 ## Fixes in this build
@@ -38,7 +39,7 @@
 ## Render environment variables
 Required:
 - `DISCORD_TOKEN`
-- `API_KEY` (must match `BOT_API_KEY` in website `includes/config.php`)
+- `API_KEY` (must match `BOT_API_KEY` in the website's private `includes/config.local.php` or hosting environment)
 - `WEBSITE_API_URL` (for example `https://dibiaa.free.nf/api/bot.php`)
 - `DISCORD_CLIENT_ID`
 - `DISCORD_CLIENT_SECRET`
