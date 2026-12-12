@@ -197,13 +197,6 @@ function modalFieldAnswer(interaction, field, index) {
   return { label: String(field?.label || `Question ${index + 1}`).slice(0, 45), answer: String(answer || 'No response').slice(0, 3500) };
 }
 
-function ticketFormAnswer(description, labels) {
-  const escaped = labels.map(label => String(label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  if (!escaped) return '';
-  const match = String(description || '').match(new RegExp(`(?:^|\\n)\\*\\*\\s*(?:${escaped})\\s*\\*\\*\\s*\\n(.*?)(?=\\n\\s*\\*\\*|$)`, 'isu'));
-  return String(match?.[1] || '').trim();
-}
-
 function modalUploadedFiles(interaction, fields) {
   const uploads = [];
   fields.forEach((field, index) => {
@@ -608,9 +601,6 @@ app.get('/tickets/list', async (req, res) => {
       if (!userName) { try { userName = (await guild.members.fetch(userId)).user.username; } catch {} }
       tickets.push({
         title: embedTitle, user_name: userName, owner_discord_id: ownerId,
-        ticket_channel_name: String(channel.name || ''),
-        requester_name: String(meta.requester_name || ''), deadline: String(meta.deadline || ''),
-        department: String(meta.department || ''),
         description: messageDescription,
         problem: String(meta.problem || ''),
         discord_user_id: userId, discord_channel_id: channel.id, guild_id: guildId,
@@ -681,23 +671,13 @@ app.get('/tickets/archives', async (req, res) => {
         before = batch.last().id;
         for (const message of batch.values()) {
           if (message.author.id !== client.user.id) continue;
-          const attachments = [...message.attachments.values()];
-          const file = attachments.find(a => /ticket-.*-snapshot\.json$/i.test(String(a.name || '')));
+          const file = [...message.attachments.values()].find(a => /ticket-.*-snapshot\.json$/i.test(String(a.name || '')));
           if (!file) continue;
           try {
             const response = await fetch(file.url);
             if (!response.ok) continue;
             const snapshot = await response.json();
             if (snapshot?.action !== 'ticket_snapshot' || String(snapshot.owner_discord_id) !== ownerId || String(snapshot.guild_id) !== guildId || !/^\d{15,22}$/.test(String(snapshot.discord_channel_id || '')) || !Array.isArray(snapshot.messages)) continue;
-            if (!snapshot.ticket_channel_name) {
-              const transcriptFile = attachments.find(a => /-transcript\.txt$/i.test(String(a.name || '')));
-              if (transcriptFile) {
-                const transcriptResponse = await fetch(transcriptFile.url).catch(() => null);
-                const transcriptText = transcriptResponse?.ok ? await transcriptResponse.text().catch(() => '') : '';
-                const channelMatch = transcriptText.match(/^Ticket:\s*#?([^\r\n]+)$/im);
-                if (channelMatch) snapshot.ticket_channel_name = channelMatch[1].trim().slice(0, 100);
-              }
-            }
             archives.set(String(snapshot.discord_channel_id), snapshot);
           } catch (error) { console.warn('Ticket archive attachment could not be read:', error.message); }
         }
@@ -829,15 +809,13 @@ app.get('/guilds/:guildId/channels', async (req, res) => {
 
 // OAuth code exchange. The PHP callback must validate OAuth state first.
 app.post('/oauth/discord/exchange', async (req, res) => {
-  console.info('Discord OAuth exchange request received.');
   if (!authorized(req)) {
-    console.warn('Discord OAuth exchange rejected: website API key did not match API_KEY.');
     return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
   if (!discordClientId || !discordClientSecret) {
-    console.error('Discord OAuth exchange unavailable: DISCORD_CLIENT_ID or DISCORD_CLIENT_SECRET is missing.');
     return res.status(500).json({
-      ok: false, error: 'Discord OAuth environment variables are missing', error_code: 'missing_oauth_environment'
+      ok: false,
+      error: 'Discord OAuth environment variables are missing'
     });
   }
 
@@ -851,8 +829,7 @@ app.post('/oauth/discord/exchange', async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Missing or invalid authorization code' });
   }
   if (redirectUri !== discordRedirectUri) {
-    console.warn('Discord OAuth redirect URI mismatch:', JSON.stringify({ received: redirectUri, configured: discordRedirectUri }));
-    return res.status(400).json({ ok: false, error: 'Invalid redirect URI', error_code: 'redirect_uri_mismatch' });
+    return res.status(400).json({ ok: false, error: 'Invalid redirect URI' });
   }
 
   try {
@@ -873,13 +850,10 @@ app.post('/oauth/discord/exchange', async (req, res) => {
     const tokenData = await tokenResponse.json().catch(() => ({}));
 
     if (!tokenResponse.ok || !tokenData.access_token) {
-      const providerError = String(tokenData.error || 'unknown').slice(0, 100);
-      const providerDescription = String(tokenData.error_description || '').replace(/[\r\n\t]+/g, ' ').slice(0, 200);
-      console.error('Discord OAuth token exchange failed. HTTP:', tokenResponse.status, 'error:', providerError, 'description:', providerDescription);
+      console.error('Discord OAuth token exchange failed. HTTP:', tokenResponse.status);
       return res.status(502).json({
         ok: false,
-        error: 'Discord authorization failed. Please log in again.',
-        error_code: providerError
+        error: 'Discord authorization failed. Please log in again.'
       });
     }
 
@@ -896,11 +870,9 @@ app.post('/oauth/discord/exchange', async (req, res) => {
     const guilds = await guildResponse.json().catch(() => []);
 
     if (!userResponse.ok || !user.id || !guildResponse.ok || !Array.isArray(guilds)) {
-      console.error('Discord OAuth profile lookup failed. User HTTP:', userResponse.status, 'guild HTTP:', guildResponse.status);
       return res.status(502).json({
         ok: false,
-        error: 'Could not load Discord profile or servers',
-        error_code: `profile_http_${userResponse.status}_guilds_http_${guildResponse.status}`
+        error: 'Could not load Discord profile or servers'
       });
     }
 
@@ -935,8 +907,7 @@ app.post('/oauth/discord/exchange', async (req, res) => {
     console.error('OAuth exchange error:', error.message);
     return res.status(502).json({
       ok: false,
-      error: 'Could not contact Discord. Please try again.',
-      error_code: String(error?.name || 'oauth_request_failed').slice(0, 80)
+      error: 'Could not contact Discord. Please try again.'
     });
   }
 });
@@ -1166,15 +1137,12 @@ async function createTicketChannel({ guild, user, panel, description, panelMessa
       PermissionFlagsBits.EmbedLinks
     ] });
   }
-  const problemValue = ticketFormAnswer(description, ['Problem', 'Issue']);
+  const problemMatch = String(description || '').match(/\*\*[^*\n]*(?:problem|issue)[^*\n]*\*\*\s*\n([\s\S]*?)(?:\n\n\*\*|$)/i);
   const meta = {
     _type: 'dibiaa_ticket', owner_discord_id: String(panel.owner_discord_id || ''),
     guild_id: String(guild.id), user_id: String(user.id), user_name: String(user.username || 'user'),
-    requester_name: (ticketFormAnswer(description, ['Name', 'Full Name', 'Your Name']) || String(user.globalName || user.username || 'user')).slice(0, 190),
-    deadline: ticketFormAnswer(description, ['Deadline', 'Due Date']).slice(0, 100),
     panel_id: String(panel.id), panel_title: String(panel.title || 'Support Ticket'),
-    department: String(panel.department || ''),
-    problem: String(problemValue || '').slice(0, 500),
+    problem: problemMatch ? String(problemMatch[1] || '').trim().slice(0, 500) : '',
     ticket_number: ticketNumber.number, support_role_ids: roleIds,
     transcript_channel_id: String(panel.settings?.transcript_channel_id || ''),
     close_on_user_leave: Boolean(panel.settings?.close_on_user_leave),
@@ -1610,9 +1578,7 @@ client.on('interactionCreate', async interaction => {
         const snapshot = {
           action: 'ticket_snapshot', owner_discord_id: ownerId, guild_id: interaction.guildId,
           discord_channel_id: channel.id, discord_user_id: ticketUser, user_name: String(meta.user_name || ''),
-          title: String(meta.panel_title || firstBotEmbed?.title || channel.name),
-          ticket_channel_name: String(channel.name || ''), requester_name: String(meta.requester_name || ''),
-          deadline: String(meta.deadline || ''), department: String(meta.department || ''), status: 'closed',
+          title: String(meta.panel_title || firstBotEmbed?.title || channel.name), status: 'closed',
           claimed_by: String(meta.claimed_by || ''), claimed_by_name: String(meta.claimed_name || ''),
           close_by: interaction.user.id, close_by_name: closedBy, close_reason: closeReason, opened_at: openedAt,
           closed_at: meta.closed_at,
@@ -1800,10 +1766,6 @@ client.on('interactionCreate', async interaction => {
         await saveToWebsite({
           action: 'ticket_create',
           title: String(panel.title || 'Support Ticket'),
-          ticket_channel_name: String(ticketChannel.name || ''),
-          requester_name: String(ticketMetaCache.get(String(ticketChannel.id))?.requester_name || interaction.user.globalName || interaction.user.username),
-          department: String(ticketMetaCache.get(String(ticketChannel.id))?.department || panel.department || ''),
-          deadline: String(ticketMetaCache.get(String(ticketChannel.id))?.deadline || ''),
           panel_id: Number(panel.id), panel_title: String(panel.title || ''),
           ticket_number: Number(ticketMetaCache.get(String(ticketChannel.id))?.ticket_number || 0),
           description,
