@@ -37,13 +37,19 @@
 - Adds a Close Ticket button and optional category/support role configuration.
 
 ## Render environment variables
-Required:
+Required for the Render API:
+- `API_KEY` (must exactly match `BOT_API_KEY` in the website's private `includes/config.local.php` or hosting environment)
+
+Required for Discord bot connection:
 - `DISCORD_TOKEN`
-- `API_KEY` (must match `BOT_API_KEY` in the website's private `includes/config.local.php` or hosting environment)
-- `WEBSITE_API_URL` (for example `https://dibiaa.free.nf/api/bot.php`)
-- `DISCORD_CLIENT_ID`
-- `DISCORD_CLIENT_SECRET`
-- `DISCORD_REDIRECT_URI` = `https://dibiaa.free.nf/discord-callback.php` (must exactly match the Discord Developer Portal OAuth redirect URI)
+
+Required for Discord login (OAuth):
+- `DISCORD_CLIENT_ID` (must be the same application ID used by the website)
+- `DISCORD_CLIENT_SECRET` (from the same Discord application)
+- `DISCORD_REDIRECT_URI` = `https://dibiaa.free.nf/discord-callback.php` (must exactly match the website callback URL and Discord Developer Portal OAuth redirect URI; if omitted, the bot uses this default)
+
+Optional:
+- `WEBSITE_API_URL` (for example `https://dibiaa.free.nf/api/bot.php`; set this when the bot needs to sync ticket records to the website)
 
 Optional:
 - `TICKET_CATEGORY_ID` = Discord category ID where new ticket channels should be created
@@ -51,7 +57,7 @@ Optional:
 
 ## Deploy
 1. Replace the current Render bot project files with this ZIP's contents. Also upload the paired dashboard ZIP's `htdocs/` files so online transcripts and the **Edit Reason** action are available.
-2. Keep your secret values in Render Environment, not in source code.
+2. Keep secret values in Render Environment, not in source code. Values are trimmed before use; paste each value without surrounding quotes.
 3. Use Node.js 20 or newer, then install the dependencies with `npm install` (`discord.js` 14.27.0 and `@discordjs/builders` 1.15.0 provide the modal components used here).
 4. Deploy the service.
 5. Existing panels with saved settings in their Discord embed recover automatically after a bot restart. Republish once only if an older panel has no saved settings footer or its footer was removed.
