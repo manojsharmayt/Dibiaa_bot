@@ -16,7 +16,7 @@
 - Supports multiple independent support teams per Discord server and multiple Discord roles inside each team.
 - Improves Staff & Teams spacing, responsive layout, and form sizing.
 - Panel publish no longer reports a false failure just because Render cannot call the InfinityFree API.
-- Panel questions are cached in the bot when the website publishes the panel.
+- Panel settings are stored in the published Discord message and reloaded after bot restarts.
 - The Create Ticket button opens the modal from cached panel data.
 - Ticket forms open inside Discord. The form editor only offers Discord modal components: text/paragraph inputs, dropdowns, radio and checkbox groups, Discord entity selectors, file uploads, and text display. Unsupported browser-only types are removed.
 - Forms allow up to five Discord modal components. File uploads support Discord's `image`, `video`, `audio`, or extension filters and up to ten files; Discord sets the uploader's file-size limit.
@@ -54,8 +54,8 @@ Optional:
 2. Keep your secret values in Render Environment, not in source code.
 3. Use Node.js 20 or newer, then install the dependencies with `npm install` (`discord.js` 14.27.0 and `@discordjs/builders` 1.15.0 provide the modal components used here).
 4. Deploy the service.
-5. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
-6. Test Create Ticket. The bot should open the form and create a private ticket channel.
+5. Existing panels with saved settings in their Discord embed recover automatically after a bot restart. Republish once only if an older panel has no saved settings footer or its footer was removed.
+6. New modal submissions retain the source panel message reference, so they can still load the form if the bot restarts while a modal is open.
 
 ## Important database limitation
 The logs you shared show InfinityFree returns an HTML page containing `/aes.js` to requests made from Render. InfinityFree's free-hosting security layer blocks automated/server-to-server API calls; the API key or PHP changes cannot disable this host-level protection. This build makes Discord ticket creation work without that API call being mandatory, but ticket records may not appear in the website's MySQL dashboard until the API/database is moved to a host that supports server-to-server API access or an external storage bridge is configured.
