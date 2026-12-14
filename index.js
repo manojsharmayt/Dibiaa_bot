@@ -600,7 +600,7 @@ app.get('/tickets/list', async (req, res) => {
       let userName = String(meta.user_name || '');
       if (!userName) { try { userName = (await guild.members.fetch(userId)).user.username; } catch {} }
       tickets.push({
-        title: embedTitle, user_name: userName, owner_discord_id: ownerId,
+        title: embedTitle, ticket_channel_name: String(channel.name || ''), user_name: userName, owner_discord_id: ownerId,
         description: messageDescription,
         problem: String(meta.problem || ''),
         discord_user_id: userId, discord_channel_id: channel.id, guild_id: guildId,
@@ -1578,6 +1578,7 @@ client.on('interactionCreate', async interaction => {
         const snapshot = {
           action: 'ticket_snapshot', owner_discord_id: ownerId, guild_id: interaction.guildId,
           discord_channel_id: channel.id, discord_user_id: ticketUser, user_name: String(meta.user_name || ''),
+          ticket_channel_name: String(channel.name || ''),
           title: String(meta.panel_title || firstBotEmbed?.title || channel.name), status: 'closed',
           claimed_by: String(meta.claimed_by || ''), claimed_by_name: String(meta.claimed_name || ''),
           close_by: interaction.user.id, close_by_name: closedBy, close_reason: closeReason, opened_at: openedAt,
@@ -1768,6 +1769,7 @@ client.on('interactionCreate', async interaction => {
           title: String(panel.title || 'Support Ticket'),
           panel_id: Number(panel.id), panel_title: String(panel.title || ''),
           ticket_number: Number(ticketMetaCache.get(String(ticketChannel.id))?.ticket_number || 0),
+          ticket_channel_name: String(ticketChannel.name || ''),
           description,
           problem: String(ticketMetaCache.get(String(ticketChannel.id))?.problem || ''),
           discord_user_id: interaction.user.id,
