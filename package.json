@@ -1,0 +1,19 @@
+{
+  "name": "dibiaa-hub-discord-bot",
+  "version": "2.1.0",
+  "description": "Dibiaa Hub Discord ticket panel and dashboard API",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@discordjs/builders": "1.15.0",
+    "discord.js": "14.27.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
