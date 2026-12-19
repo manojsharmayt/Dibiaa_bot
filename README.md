@@ -35,6 +35,7 @@
 - Claim posts a visible status message. Unclaim removes that message and restores the Claim button.
 - Close saves a transcript to the website database, configured transcript channel, or ticket opener DM before deleting the ticket channel.
 - Adds a Close Ticket button and optional category/support role configuration.
+- Adds authenticated group-message sending and a local scheduler queue synchronized from the website's MySQL schedules. Birthday sends repeat yearly; congratulations sends once. The bot sends scheduled messages without making background requests to the InfinityFree website API. Delivery results are returned to MySQL when the Group Messages page is opened.
 
 ## Render environment variables
 Required:
@@ -48,6 +49,7 @@ Required:
 Optional:
 - `TICKET_CATEGORY_ID` = Discord category ID where new ticket channels should be created
 - `SUPPORT_ROLE_ID` = support team role ID to grant access and mention
+- `SCHEDULE_STORE_PATH` = persistent file path for the worker's synchronized schedule cache and pending results. For a Render disk mounted at `/var/data`, set this to `/var/data/scheduled-messages.json`.
 
 ## Deploy
 1. Replace the current Render bot project files with this ZIP's contents. Also upload the paired dashboard ZIP's `htdocs/` files so online transcripts and the **Edit Reason** action are available.
@@ -59,6 +61,8 @@ Optional:
 
 ## Important database limitation
 The logs you shared show InfinityFree returns an HTML page containing `/aes.js` to requests made from Render. InfinityFree's free-hosting security layer blocks automated/server-to-server API calls; the API key or PHP changes cannot disable this host-level protection. This build makes Discord ticket creation work without that API call being mandatory, but ticket records may not appear in the website's MySQL dashboard until the API/database is moved to a host that supports server-to-server API access or an external storage bridge is configured.
+
+Group-message schedules are still stored in MySQL, then pushed from the website to the bot worker when the Group Messages page opens. After a bot restart or redeploy, open that page once to repopulate the worker cache. For sends across service restarts, attach a persistent Render disk and set `SCHEDULE_STORE_PATH`; the worker also needs to be awake at the scheduled time.
 
 ## Security
 Your previous ZIP included credentials. Rotate the Discord client secret, database password, and API key, then update the Render environment variables and website config. Do not commit secrets to GitHub.
