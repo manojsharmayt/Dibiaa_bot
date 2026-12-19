@@ -36,6 +36,9 @@
 - Close saves a transcript to the website database, configured transcript channel, or ticket opener DM before deleting the ticket channel.
 - Adds a Close Ticket button and optional category/support role configuration.
 - Adds authenticated group-message sending and a local scheduler queue synchronized from the website's MySQL schedules. Birthday sends repeat yearly; congratulations sends once. The bot sends scheduled messages without making background requests to the InfinityFree website API. Delivery results are returned to MySQL when the Group Messages page is opened.
+- Group Messages can send an uploaded image with a Hindi/English caption to a selected channel or member DM. Scheduled channel and DM messages can also include an image.
+- Adds `/guilds/:guildId/message-automations/sync`, `.../results`, and `.../ack` routes. Rules are stored in MySQL by the website and synchronized to the worker; triggers include one-time date/time, ticket created/claimed/closed, member joins, and role additions. Event rules can send to a channel, a selected member, or the member who caused the event.
+- Member lists and join/role triggers require the **Server Members Intent** enabled in the Discord Developer Portal. Keep the bot service online for scheduled delivery; after changing rules, opening Message Automations synchronizes them to Render.
 
 ## Render environment variables
 Required:
@@ -56,8 +59,9 @@ Optional:
 2. Keep your secret values in Render Environment, not in source code.
 3. Use Node.js 20 or newer, then install the dependencies with `npm install` (`discord.js` 14.27.0 and `@discordjs/builders` 1.15.0 provide the modal components used here).
 4. Deploy the service.
-5. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
-6. Test Create Ticket. The bot should open the form and create a private ticket channel.
+5. Open Group Messages and Message Automations once after deploy so MySQL schedules and rules sync to the bot worker.
+6. Re-open the Ticket Panel Builder and publish the panel again. Re-publishing is required because the bot caches the panel questions in memory.
+7. Test Create Ticket. The bot should open the form and create a private ticket channel.
 
 ## Important database limitation
 The logs you shared show InfinityFree returns an HTML page containing `/aes.js` to requests made from Render. InfinityFree's free-hosting security layer blocks automated/server-to-server API calls; the API key or PHP changes cannot disable this host-level protection. This build makes Discord ticket creation work without that API call being mandatory, but ticket records may not appear in the website's MySQL dashboard until the API/database is moved to a host that supports server-to-server API access or an external storage bridge is configured.
